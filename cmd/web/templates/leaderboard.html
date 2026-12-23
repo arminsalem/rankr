@@ -32,6 +32,7 @@
         font-weight: 100 900;
         font-display: swap;
       }
+      {{if .Project}}{{template "project-css" .}}{{else}}
       body {
         font-family: Vazirmatn, Tahoma, sans-serif;
         max-width: 60rem;
@@ -68,10 +69,6 @@
       h1 {
         font-size: clamp(1.7rem, 4vw, 2.5rem);
       }
-      dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
-      dd { margin: 0; font-weight: bold; overflow-wrap: anywhere; }
-      li { padding-block: 0.6rem; line-height: 1.6; }
-      time { display: inline-block; color: #425771; font-size: 0.9rem; }
       thead {
         background: #f3f6fa;
       }
@@ -143,9 +140,11 @@
         padding: 0.5rem 0.75rem;
         min-height: 44px;
       }
+      {{end}}
     </style>
   </head>
   <body>
+    {{if .Project}}{{template "navigation" .}}{{end}}
     <main id="leaderboard-content">
       {{if .Preview}}
       <p class="preview-note">پیش‌نمایش با دادهٔ آزمایشی</p>
@@ -156,24 +155,14 @@
       </nav>
       {{end}}
       {{if .Project}}
-      <h1><bdi>{{.Project.Name}}</bdi></h1>
-      <dl>
-        <dt>مالک مخزن</dt>
-        <dd><bdi>{{.Project.Owner}}</bdi></dd>
-        <dt>سرویس میزبانی</dt>
-        <dd><bdi>{{.Project.Provider}}</bdi></dd>
-        <dt>وضعیت پروژه</dt>
-        <dd><bdi>{{.Project.Status}}</bdi></dd>
-        {{if .Total}}
-        <dt>تعداد مشارکت‌کنندگان در لیدربورد روزانه</dt>
-        <dd>{{.Total}}</dd>
-        {{end}}
-      </dl>
-      <h2>لیدربورد روزانه</h2>
+      {{template "overview" .}}
+      <div class="panels">
+      <section id="scores" aria-labelledby="scores-title">
+        <h2 id="scores-title"><svg aria-hidden="true"><use href="#cup"/></svg>لیدربورد روزانه</h2>
       {{else}}
       <h1>لیدربورد عمومی</h1>
-      {{end}}
       <p>شناسهٔ مخزن: {{.ProjectID}}</p>
+      {{end}}
 
       {{if not (or .Preview .Project)}}
       <form
@@ -200,15 +189,23 @@
           <thead>
             <tr>
               <th scope="col">رتبه</th>
-              <th scope="col">شناسهٔ کاربر</th>
+              {{if .Project}}<th colspan="3" scope="colgroup">شناسهٔ مشارکت‌کننده</th>{{else}}<th scope="col">شناسهٔ کاربر</th>{{end}}
               <th scope="col">امتیاز</th>
             </tr>
           </thead>
           <tbody>
             {{range .Rows}}
-            <tr>
+            <tr{{if $.Project}} data-rank="{{.Rank}}"{{end}}>
               <td>{{.Rank}}</td>
+              {{if $.Project}}<td aria-hidden="true"><i class="avatar">{{range $.Identicon .UserID}}{{if .}}<i></i>{{else}}<span></span>{{end}}{{end}}</i></td>{{end}}
               <td>{{.UserID}}</td>
+              {{if $.Project}}
+              <td class="comparison" aria-hidden="true">
+                {{if and (gt (index $.Rows 0).Score 0.0) (ge .Score 0.0)}}
+                <progress max="{{(index $.Rows 0).Score}}" value="{{.Score}}"></progress>
+                {{end}}
+              </td>
+              {{end}}
               <td>{{.Score}}</td>
             </tr>
             {{end}}
@@ -218,23 +215,30 @@
       {{else}}
       <p>هنوز امتیازی ثبت نشده است.</p>
       {{end}}
+      {{if .Project}}</section>{{end}}
       {{if .ShowEvents}}
-      <h2>آخرین رویدادهای امتیازدار</h2>
+      <section id="events" aria-labelledby="events-title">
+      <h2 id="events-title"><svg aria-hidden="true"><use href="#pulse"/></svg>آخرین رویدادهای امتیازدار</h2>
       {{if .EventsError}}
       <p role="alert">دریافت رویدادها انجام نشد.</p>
       {{else if .Events}}
       <ol>
         {{range .Events}}
-        <li>
-          <bdi title="{{.EventType}}">{{$.EventLabel .EventType}}</bdi> · {{$.PersianScore .Score}} امتیاز ·
+        <li data-kind="{{.EventType}}">
+          <svg aria-hidden="true"><use href="#{{if eq .EventType "issue_comment"}}comment{{else if eq .EventType "pull_request_review"}}review{{else if eq .EventType "commit_push"}}commit{{else if or (eq .EventType "pull_request_opened") (eq .EventType "pull_request_closed")}}branch{{else}}issue{{end}}"/></svg>
+          <div><bdi title="{{.EventType}}">{{$.EventLabel .EventType}}</bdi>
           <time dir="ltr" datetime="{{.Timestamp.UTC.Format "2006-01-02T15:04:05Z"}}">{{.Timestamp.UTC.Format "2006-01-02 15:04"}} UTC</time>
+          </div>
+          <strong>{{$.PersianScore .Score}} امتیاز</strong>
         </li>
         {{end}}
       </ol>
       {{else}}
       <p>هنوز رویداد امتیازداری ثبت نشده است.</p>
       {{end}}
+      </section>
       {{end}}
+      {{if .Project}}</div>{{end}}
     </main>
   </body>
 </html>

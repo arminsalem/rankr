@@ -13,7 +13,7 @@ import (
 	"github.com/gocasters/rankr/adapter/project"
 )
 
-//go:embed templates/leaderboard.html
+//go:embed templates/*.html
 var leaderboardTemplates embed.FS
 
 type leaderboardView struct {
@@ -53,10 +53,22 @@ func (leaderboardView) PersianScore(score int64) string {
 	}, strconv.FormatInt(score, 10))
 }
 
+// Identicon draws a mirrored 5x5 pattern from the public numeric contributor ID.
+func (leaderboardView) Identicon(id uint64) [25]bool {
+	bits := (id * 0x9e3779b97f4a7c15) >> 49
+	var cells [25]bool
+	for i := range 25 {
+		x := i % 5
+		cells[i] = bits&(1<<(i/5*3+min(x, 4-x))) != 0
+	}
+	return cells
+}
+
 func renderLeaderboard(w io.Writer, view leaderboardView) error {
 	page, err := template.ParseFS(
 		leaderboardTemplates,
 		"templates/leaderboard.html",
+		"templates/project.html",
 	)
 
 	if err != nil {
