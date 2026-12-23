@@ -74,6 +74,23 @@ before starting the services on separate ports:
 
 - project (8084) — `/v1/projects/public/:id`
 - leaderboardstat (8081) — `/v1/leaderboard/public/:project_id`
+- leaderboardscoring (8087) — `/v1/projects/:id/recent-scores`
+
+For a local run, override leaderboardscoring's HTTP port since its default
+conflicts with leaderboardstat. In the scoring service's YAML, set:
+
+```yaml
+http_server:
+  host: "127.0.0.1"
+  port: 8087
+  public_paths: ["/v1/projects/:id/recent-scores"]
+project_api:
+  base_url: "http://127.0.0.1:8084"
+  timeout: 5s
+```
+
+The scoring service registers the route only when `project_api.base_url`
+is configured. It checks project visibility before querying recent scores.
 
 Set `web.enabled` and `web.project` to true. The project page defaults to off
 and works independently of the standalone `web.leaderboard` route.
@@ -86,6 +103,11 @@ Open `http://localhost:8085/projects/<project-uuid>`. The page uses
 `project_api` to resolve the repository owner, provider, status and numeric
 GitHub ID. It uses `leaderboard_api` for the top ten daily scores and the
 total number of contributors on that day's leaderboard.
+
+The `scoring_api` section in the web config enables the ten latest scored
+events for this repository, ordered by event time (UTC) across all days.
+Voided events are excluded. If scoring is unavailable, the leaderboard
+remains visible. Omit `scoring_api` to run without the feed.
 
 ## Configuration
 

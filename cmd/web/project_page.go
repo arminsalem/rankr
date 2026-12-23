@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/gocasters/rankr/adapter/leaderboardscoring"
 	"github.com/gocasters/rankr/adapter/leaderboardstat"
 	"github.com/gocasters/rankr/adapter/project"
 	"github.com/google/uuid"
@@ -13,7 +14,7 @@ import (
 
 const projectPagePath = "/projects/:id"
 
-func registerProjectPage(router *echo.Echo, projects *project.HTTPClient, scores *leaderboardstat.HTTPClient) {
+func registerProjectPage(router *echo.Echo, projects *project.HTTPClient, scores *leaderboardstat.HTTPClient, recent *leaderboardscoring.RecentClient) {
 	router.GET(projectPagePath, func(c echo.Context) error {
 		id, err := uuid.Parse(c.Param("id"))
 		if err != nil || id == uuid.Nil {
@@ -40,6 +41,14 @@ func registerProjectPage(router *echo.Echo, projects *project.HTTPClient, scores
 			c.Logger().Error(err)
 			view.Error = true
 			status = http.StatusBadGateway
+		}
+		if recent != nil {
+			view.ShowEvents = true
+			view.Events, err = recent.RecentScores(ctx, id, repo.RepositoryID)
+			if err != nil {
+				c.Logger().Error(err)
+				view.EventsError = true
+			}
 		}
 		var output bytes.Buffer
 		if err := renderLeaderboard(&output, view); err != nil {

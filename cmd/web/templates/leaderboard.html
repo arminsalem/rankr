@@ -61,6 +61,10 @@
       h1 {
         font-size: clamp(1.7rem, 4vw, 2.5rem);
       }
+      dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+      dd { margin: 0; font-weight: bold; overflow-wrap: anywhere; }
+      li { padding-block: 0.6rem; line-height: 1.6; }
+      time { display: inline-block; color: #425771; font-size: 0.9rem; }
       thead {
         background: #f3f6fa;
       }
@@ -206,6 +210,23 @@
       </div>
       {{else}}
       <p>هنوز امتیازی ثبت نشده است.</p>
+      {{end}}
+      {{if .ShowEvents}}
+      <h2>آخرین رویدادهای امتیازدار</h2>
+      {{if .EventsError}}
+      <p role="alert">دریافت رویدادها انجام نشد.</p>
+      {{else if .Events}}
+      <ol>
+        {{range .Events}}
+        <li>
+          <bdi title="{{.EventType}}">{{$.EventLabel .EventType}}</bdi> · {{$.PersianScore .Score}} امتیاز ·
+          <time dir="ltr" datetime="{{.Timestamp.UTC.Format "2006-01-02T15:04:05Z"}}">{{.Timestamp.UTC.Format "2006-01-02 15:04"}} UTC</time>
+        </li>
+        {{end}}
+      </ol>
+      {{else}}
+      <p>هنوز رویداد امتیازداری ثبت نشده است.</p>
+      {{end}}
       {{end}}
     </main>
   </body>

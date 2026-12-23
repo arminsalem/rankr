@@ -25,6 +25,10 @@ type Config struct {
 		BaseURL string        `koanf:"base_url"`
 		Timeout time.Duration `koanf:"timeout"`
 	} `koanf:"project_api"`
+	ScoringAPI struct {
+		BaseURL string        `koanf:"base_url"`
+		Timeout time.Duration `koanf:"timeout"`
+	} `koanf:"scoring_api"`
 }
 
 func loadConfig(configPath string) (Config, error) {

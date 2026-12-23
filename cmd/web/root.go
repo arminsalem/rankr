@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/gocasters/rankr/adapter/leaderboardscoring"
 	"github.com/gocasters/rankr/adapter/leaderboardstat"
 	"github.com/gocasters/rankr/adapter/project"
 	"github.com/gocasters/rankr/pkg/httpserver"
@@ -103,7 +104,14 @@ func newRootCommand(startServer func(context.Context, *httpserver.Server) error)
 				server.GetRouter(), client, leaderboardEnabled,
 			)
 			if cfg.Web.Project {
-				registerProjectPage(server.GetRouter(), projectClient, client)
+				var recent *leaderboardscoring.RecentClient
+				if cfg.ScoringAPI.BaseURL != "" {
+					recent, err = leaderboardscoring.NewRecentClient(cfg.ScoringAPI.BaseURL, cfg.ScoringAPI.Timeout)
+					if err != nil {
+						return fmt.Errorf("web: create scoring client: %w", err)
+					}
+				}
+				registerProjectPage(server.GetRouter(), projectClient, client, recent)
 			}
 
 			return startServer(cmd.Context(), server)

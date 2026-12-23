@@ -10,3 +10,7 @@ leaderboard_api:
 project_api:
   base_url: "http://127.0.0.1:8084"
   timeout: 5s
+
+scoring_api:
+  base_url: "http://127.0.0.1:8087"
+  timeout: 5s

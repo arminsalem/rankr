@@ -5,7 +5,10 @@ import (
 	"fmt"
 	"html/template"
 	"io"
+	"strconv"
+	"strings"
 
+	"github.com/gocasters/rankr/adapter/leaderboardscoring"
 	"github.com/gocasters/rankr/adapter/leaderboardstat"
 	"github.com/gocasters/rankr/adapter/project"
 )
@@ -14,12 +17,40 @@ import (
 var leaderboardTemplates embed.FS
 
 type leaderboardView struct {
-	ProjectID string
-	Rows      []leaderboardstat.PublicLeaderboardRow
-	Error     bool
-	Preview   bool
-	Project   *project.PublicProject
-	Total     *uint64
+	ProjectID   string
+	Rows        []leaderboardstat.PublicLeaderboardRow
+	Error       bool
+	Preview     bool
+	Project     *project.PublicProject
+	Total       *uint64
+	ShowEvents  bool
+	EventsError bool
+	Events      []leaderboardscoring.RecentScore
+}
+
+func (leaderboardView) EventLabel(kind string) string {
+	labels := map[string]string{
+		"issue_opened":        "ثبت ایشو",
+		"issue_closed":        "بستن ایشو",
+		"issue_comment":       "نظر روی ایشو",
+		"pull_request_opened": "ایجاد پول‌ریکوئست",
+		"pull_request_closed": "بستن پول‌ریکوئست",
+		"pull_request_review": "بررسی پول‌ریکوئست",
+		"commit_push":         "ارسال کامیت",
+	}
+	if label, ok := labels[kind]; ok {
+		return label
+	}
+	return kind
+}
+
+func (leaderboardView) PersianScore(score int64) string {
+	return strings.Map(func(r rune) rune {
+		if r >= '0' && r <= '9' {
+			return '۰' + r - '0'
+		}
+		return r
+	}, strconv.FormatInt(score, 10))
 }
 
 func renderLeaderboard(w io.Writer, view leaderboardView) error {
