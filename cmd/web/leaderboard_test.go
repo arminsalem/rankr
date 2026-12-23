@@ -6,7 +6,37 @@ import (
 	"testing"
 
 	"github.com/gocasters/rankr/adapter/leaderboardstat"
+	"github.com/gocasters/rankr/adapter/project"
 )
+
+func TestProjectDashboard(t *testing.T) {
+	view := leaderboardView{
+		ProjectID:  "5001",
+		Project:    &project.PublicProject{Name: "rankr", Owner: "gocasters", Provider: "GITHUB", Status: "ACTIVE"},
+		ShowEvents: true,
+		Rows:       []leaderboardstat.PublicLeaderboardRow{{Rank: 1, UserID: 101, Score: 12}},
+	}
+	var out bytes.Buffer
+	if err := renderLeaderboard(&out, view); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`href="https://github.com/gocasters/rankr"`, `id="scores"`, `id="events"`, "فعال", `aria-label="حالت تاریک"`} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+	view.Project.Status = "ARCHIVED"
+	view.Project.Name = "<script>x</script>"
+	view.ShowEvents = false
+	out.Reset()
+	if err := renderLeaderboard(&out, view); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(out.String(), "<script>x") || strings.Contains(out.String(), `href="#events"`) ||
+		!strings.Contains(out.String(), "بایگانی‌شده") {
+		t.Error("archived projects must escape names and omit unavailable event navigation")
+	}
+}
 
 func TestRenderLeaderboard(t *testing.T) {
 	tests := []struct {
