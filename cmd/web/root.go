@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 
 	"github.com/gocasters/rankr/adapter/leaderboardstat"
+	"github.com/gocasters/rankr/adapter/project"
 	"github.com/gocasters/rankr/pkg/httpserver"
 	"github.com/gocasters/rankr/pkg/path"
 	"github.com/spf13/cobra"
@@ -67,8 +68,17 @@ func newRootCommand(startServer func(context.Context, *httpserver.Server) error)
 				)
 			}
 
+			var projectClient *project.HTTPClient
+			if cfg.Web.Project {
+				projectClient, err = project.NewHTTPClient(cfg.ProjectAPI.BaseURL, cfg.ProjectAPI.Timeout)
+				if err != nil {
+					return fmt.Errorf("web: create project client: %w", err)
+				}
+				cfg.HTTPServer.PublicPaths = append(cfg.HTTPServer.PublicPaths, projectPagePath)
+			}
+
 			var client *leaderboardstat.HTTPClient
-			if leaderboardEnabled {
+			if leaderboardEnabled || cfg.Web.Project {
 				client, err = leaderboardstat.NewHTTPClient(
 					cfg.LeaderboardAPI.BaseURL,
 					cfg.LeaderboardAPI.Timeout,
@@ -76,7 +86,8 @@ func newRootCommand(startServer func(context.Context, *httpserver.Server) error)
 				if err != nil {
 					return fmt.Errorf("web: create leaderboard client: %w", err)
 				}
-
+			}
+			if leaderboardEnabled {
 				cfg.HTTPServer.PublicPaths = append(
 					cfg.HTTPServer.PublicPaths, "/leaderboard",
 				)
@@ -91,6 +102,9 @@ func newRootCommand(startServer func(context.Context, *httpserver.Server) error)
 			registerLeaderboard(
 				server.GetRouter(), client, leaderboardEnabled,
 			)
+			if cfg.Web.Project {
+				registerProjectPage(server.GetRouter(), projectClient, client)
+			}
 
 			return startServer(cmd.Context(), server)
 		},

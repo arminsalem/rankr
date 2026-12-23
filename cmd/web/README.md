@@ -66,6 +66,27 @@ WEB__WEB__ENABLED=true WEB__WEB__LEADERBOARD=true \
 The refresh button updates the leaderboard using htmx.
 htmx 2.0.11 is loaded from jsDelivr with an integrity check.
 
+## Project page (#239)
+
+Use a Rankr project UUID linked to a public GitHub repository. For local
+testing, include these exact routes in each service's `http_server.public_paths`
+before starting the services on separate ports:
+
+- project (8084) — `/v1/projects/public/:id`
+- leaderboardstat (8081) — `/v1/leaderboard/public/:project_id`
+
+Set `web.enabled` and `web.project` to true. The project page defaults to off
+and works independently of the standalone `web.leaderboard` route.
+
+```bash
+WEB__WEB__ENABLED=true WEB__WEB__PROJECT=true go run ./cmd/web serve
+```
+
+Open `http://localhost:8085/projects/<project-uuid>`. The page uses
+`project_api` to resolve the repository owner, provider, status and numeric
+GitHub ID. It uses `leaderboard_api` for the top ten daily scores and the
+total number of contributors on that day's leaderboard.
+
 ## Configuration
 
 The default file is deploy/web/development/config.yml.
