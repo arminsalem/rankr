@@ -92,10 +92,13 @@ http_server:
 project_api:
   base_url: "http://127.0.0.1:8084"
   timeout: 5s
+  public_score_repos:
+    "9a0a1c5c-38c2-4717-b250-54515830b35f": 5001
 ```
 
-The scoring service registers the route only when `project_api.base_url`
-is configured. It checks project visibility before querying recent scores.
+Replace the fixture pair with a verified project UUID and GitHub repository
+ID approved for publishing its score history. The scoring route requires a
+project API URL and a nonempty map. It also checks current public visibility.
 
 Set `web.enabled` and `web.project` to true. The project page defaults to off
 and works independently of the standalone `web.leaderboard` route.
