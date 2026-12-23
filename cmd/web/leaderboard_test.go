@@ -20,19 +20,23 @@ func TestProjectDashboard(t *testing.T) {
 	if err := renderLeaderboard(&out, view); err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`href="https://github.com/gocasters/rankr"`, `id="scores"`, `id="events"`, "فعال", `aria-label="حالت تاریک"`} {
+	for _, want := range []string{
+		`href="https://github.com/gocasters/rankr"`, `id="scores"`, `id="events"`, "فعال",
+		`aria-label="حالت تاریک"`, `<progress max="12" value="12"`,
+	} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("missing %q", want)
 		}
 	}
 	view.Project.Status = "ARCHIVED"
 	view.Project.Name = "<script>x</script>"
+	view.Rows[0].Score = 0
 	view.ShowEvents = false
 	out.Reset()
 	if err := renderLeaderboard(&out, view); err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(out.String(), "<script>x") || strings.Contains(out.String(), `href="#events"`) ||
+	if strings.Contains(out.String(), "<script>x") || strings.Contains(out.String(), `href="#events"`) || strings.Contains(out.String(), "<progress") ||
 		!strings.Contains(out.String(), "بایگانی‌شده") {
 		t.Error("archived projects must escape names and omit unavailable event navigation")
 	}
