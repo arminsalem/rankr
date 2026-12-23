@@ -131,6 +131,8 @@ func TestProjectPage(t *testing.T) {
 		{"private", id, 404, 0, 404, "", ""},
 		{"unavailable", id, 500, 0, 502, "", ""},
 		{"scores unavailable", id, 200, 503, 502, "", `role="alert"`},
+		{"events unavailable", id, 200, 200, 200, `{"total":0,"rows":[]}`, "دریافت رویدادها انجام نشد."},
+		{"events mismatch", id, 200, 200, 200, `{"total":0,"rows":[]}`, "دریافت رویدادها انجام نشد."},
 		{"empty", id, 200, 200, 200, `{"total":0,"rows":[]}`, "<dd>0</dd>"},
 		{"public", id, 200, 200, 200, `{"total":21,"rows":[{"rank":1,"user_id":101,"score":12}]}`, "<dd>21</dd>"},
 	} {
@@ -143,6 +145,17 @@ func TestProjectPage(t *testing.T) {
 				case r.URL.Path == "/v1/leaderboard/public/5001" && tt.scoresStatus != 0:
 					w.WriteHeader(tt.scoresStatus)
 					_, _ = fmt.Fprint(w, tt.body)
+				case r.URL.Path == "/v1/projects/"+id+"/recent-scores" && tt.projectStatus == 200:
+					switch tt.name {
+					case "events unavailable":
+						w.WriteHeader(503)
+					case "events mismatch":
+						_, _ = fmt.Fprint(w, `{"repository_id":"42","events":[]}`)
+					case "empty":
+						_, _ = fmt.Fprint(w, `{"repository_id":"5001","events":[]}`)
+					default:
+						_, _ = fmt.Fprint(w, `{"repository_id":"5001","events":[{"event_type":"issue_opened","score":3,"timestamp":"2026-11-24T08:10:00Z"}]}`)
+					}
 				default:
 					t.Errorf("unexpected request %s", r.URL)
 					w.WriteHeader(500)
@@ -153,6 +166,7 @@ func TestProjectPage(t *testing.T) {
 			config := fmt.Sprintf(`http_server: {port: 8085}
 web: {enabled: true}
 project_api: {base_url: "%[1]s", timeout: 1s}
+scoring_api: {base_url: "%[1]s", timeout: 1s}
 leaderboard_api: {base_url: "%[1]s", timeout: 1s}
 `, api.URL)
 			if err := os.WriteFile(path, []byte(config), 0600); err != nil {
@@ -178,8 +192,12 @@ leaderboard_api: {base_url: "%[1]s", timeout: 1s}
 			if rec.Code != tt.status || !strings.Contains(rec.Body.String(), tt.want) {
 				t.Fatalf("got %d %s", rec.Code, rec.Body)
 			}
+			if tt.name == "empty" && !strings.Contains(rec.Body.String(), "هنوز رویداد امتیازداری ثبت نشده است.") {
+				t.Error("missing empty events message")
+			}
 			if tt.name == "public" {
-				for _, want := range []string{"<bdi>rankr</bdi>", "<bdi>gocasters</bdi>", "<bdi>GITHUB</bdi>", "<bdi>ACTIVE</bdi>", "<td>101</td>"} {
+				for _, want := range []string{"<bdi>rankr</bdi>", "<bdi>gocasters</bdi>", "<bdi>GITHUB</bdi>", "<bdi>ACTIVE</bdi>", "<td>101</td>",
+					"issue_opened", "۳ امتیاز", "2026-11-24 08:10"} {
 					if !strings.Contains(rec.Body.String(), want) {
 						t.Errorf("missing %s", want)
 					}
