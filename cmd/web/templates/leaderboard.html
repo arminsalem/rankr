@@ -32,138 +32,25 @@
         font-weight: 100 900;
         font-display: swap;
       }
-      {{if .Project}}{{template "project-css" .}}{{else}}
-      body {
-        font-family: Vazirmatn, Tahoma, sans-serif;
-        max-width: 60rem;
-        margin: 2rem auto;
-        padding: 0 1rem;
-        background: #f5f8fb;
-        color: #183047;
-      }
-      main {
-        background: white;
-        padding: 1.5rem;
-        border-radius: 12px;
-        border: 1px solid #e1e7ef;
-        box-shadow: 0 12px 36px rgba(24, 48, 71, 0.05);
-      }
-      .table-wrapper {
-        overflow-x: auto;
-      }
-      table {
-        width: 100%;
-        border-collapse: collapse;
-      }
-      th,
-      td {
-        text-align: start;
-        padding: 0.75rem;
-        border-bottom: 1px solid #d5e0e8;
-      }
-      caption {
-        text-align: start;
-        margin-bottom: 1rem;
-      }
-
-      h1 {
-        font-size: clamp(1.7rem, 4vw, 2.5rem);
-      }
-      thead {
-        background: #f3f6fa;
-      }
-      tbody tr:hover {
-        background: #f8fafc;
-      }
-      td {
-        font-variant-numeric: tabular-nums;
-      }
-      td:last-child {
-        font-weight: bold;
-      }
-      .preview-note {
-        display: inline-block;
-        padding: 0.5rem 0.75rem;
-        border-radius: 8px;
-        background: #fff4db;
-        color: #785000;
-      }
-      .preview-nav {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem;
-        margin-bottom: 1.5rem;
-      }
-      .preview-nav a {
-        padding: 0.75rem 1rem;
-        border-radius: 8px;
-        background: #eef3f8;
-        color: #183047;
-        text-decoration: none;
-      }
-      .preview-nav a:hover {
-        background: #e1eaf3;
-      }
-
-      * {
-        box-sizing: border-box;
-      }
-
-      .preview-nav a {
-        display: inline-flex;
-        align-items: center;
-        min-height: 44px;
-      }
-
-      @media (max-width: 480px) {
-        body {
-          margin: 1rem auto;
-          padding: 0 0.75rem;
-        }
-
-        main {
-          padding: 1rem;
-        }
-
-        th,
-        td {
-          padding: 0.5rem;
-        }
-      }
-
-      .refresh-form {
-        margin: 1rem 0;
-      }
-
-      .refresh-form button {
-        font: inherit;
-        padding: 0.5rem 0.75rem;
-        min-height: 44px;
-      }
-      {{end}}
+      {{template "project-css" .}}
     </style>
   </head>
   <body>
-    {{if .Project}}{{template "navigation" .}}{{end}}
+    {{template "navigation" .}}
     <main id="leaderboard-content">
       {{if .Preview}}
-      <p class="preview-note">پیش‌نمایش با دادهٔ آزمایشی</p>
       <nav class="preview-nav" aria-label="حالت پیش‌نمایش">
+        <span>پیش‌نمایش با دادهٔ آزمایشی</span>
         <a href="/preview">جدول</a>
         <a href="/preview?state=empty">حالت خالی</a>
         <a href="/preview?state=error">حالت خطا</a>
       </nav>
       {{end}}
-      {{if .Project}}
       {{template "overview" .}}
       <div class="panels">
       <section id="scores" aria-labelledby="scores-title">
-        <h2 id="scores-title"><svg aria-hidden="true"><use href="#cup"/></svg>لیدربورد روزانه</h2>
-      {{else}}
-      <h1>لیدربورد عمومی</h1>
-      <p>شناسهٔ مخزن: {{.ProjectID}}</p>
-      {{end}}
-
+      <div class="section-title">
+        <h2 id="scores-title">لیدربورد روزانه</h2>
       {{if not (or .Preview .Project)}}
       <form
         class="refresh-form"
@@ -176,49 +63,52 @@
         hx-disabled-elt="find button"
       >
         <input type="hidden" name="project_id" value="{{.ProjectID}}" />
-        <button type="submit">به‌روزرسانی</button>
+        <button type="submit"><svg aria-hidden="true"><use href="#refresh"/></svg>به‌روزرسانی</button>
       </form>
-      {{end}} {{if .Error}}
+      {{end}}
+      </div>
+      {{if .Error}}
       <p role="alert">دریافت اطلاعات انجام نشد.</p>
       {{else if .Rows}}
-      <div class="table-wrapper">
-        <table>
-          <caption>
-            امتیاز مشارکت‌کنندگان
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">رتبه</th>
-              {{if .Project}}<th colspan="3" scope="colgroup">شناسهٔ مشارکت‌کننده</th>{{else}}<th scope="col">شناسهٔ کاربر</th>{{end}}
-              <th scope="col">امتیاز</th>
-            </tr>
-          </thead>
-          <tbody>
-            {{range .Rows}}
-            <tr{{if $.Project}} data-rank="{{.Rank}}"{{end}}>
-              <td>{{.Rank}}</td>
-              {{if $.Project}}<td aria-hidden="true"><i class="avatar">{{range $.Identicon .UserID}}{{if .}}<i></i>{{else}}<span></span>{{end}}{{end}}</i></td>{{end}}
-              <td>{{.UserID}}</td>
-              {{if $.Project}}
-              <td class="comparison" aria-hidden="true">
-                {{if and (gt (index $.Rows 0).Score 0.0) (ge .Score 0.0)}}
-                <progress max="{{(index $.Rows 0).Score}}" value="{{.Score}}"></progress>
-                {{end}}
-              </td>
-              {{end}}
-              <td>{{.Score}}</td>
-            </tr>
+      <table>
+        <caption>امتیاز مشارکت‌کنندگان</caption>
+        <thead><tr>
+          <th scope="col">رتبه</th>
+          <th colspan="3" scope="colgroup">مشارکت‌کننده</th>
+          <th scope="col">امتیاز</th>
+        </tr></thead>
+        <tbody>
+        {{range .Rows}}
+          <tr data-rank="{{.Rank}}"{{if lt .Rank 10}} class="single"{{end}}>
+            <td>{{.Rank}}</td>
+            {{if $login := $.PublicLogin .}}
+            <td colspan="2"><a class="person" href="https://github.com/{{$login}}" rel="noreferrer">
+              <span class="portrait" aria-hidden="true">{{slice $login 0 1}}<img loading="lazy" referrerpolicy="no-referrer" alt="" width="34" height="34" src="https://avatars.githubusercontent.com/u/{{.UserID}}?s=80" /></span>
+              <bdi dir="ltr">{{$login}}</bdi>
+            </a></td>
+            {{else if .Profile}}
+            <td colspan="2"><span class="person"><span class="portrait" aria-hidden="true">–</span>ناشناس</span></td>
+            {{else}}
+            <td aria-hidden="true"><i class="avatar">{{range $.Identicon .UserID}}{{if .}}<i></i>{{else}}<span></span>{{end}}{{end}}</i></td>
+            <td>{{.UserID}}</td>
             {{end}}
-          </tbody>
-        </table>
-      </div>
+            <td class="comparison" aria-hidden="true">
+              {{if and (gt (index $.Rows 0).Score 0.0) (ge .Score 0.0)}}
+              <progress max="{{(index $.Rows 0).Score}}" value="{{.Score}}"></progress>
+              {{end}}
+            </td>
+            <td>{{.Score}}</td>
+          </tr>
+        {{end}}
+        </tbody>
+      </table>
       {{else}}
       <p>هنوز امتیازی ثبت نشده است.</p>
       {{end}}
-      {{if .Project}}</section>{{end}}
+      </section>
       {{if .ShowEvents}}
       <section id="events" aria-labelledby="events-title">
-      <h2 id="events-title"><svg aria-hidden="true"><use href="#pulse"/></svg>آخرین رویدادهای امتیازدار</h2>
+      <div class="section-title"><h2 id="events-title">آخرین رویدادهای امتیازدار</h2></div>
       {{if .EventsError}}
       <p role="alert">دریافت رویدادها انجام نشد.</p>
       {{else if .Events}}
@@ -238,7 +128,7 @@
       {{end}}
       </section>
       {{end}}
-      {{if .Project}}</div>{{end}}
+      </div>
     </main>
   </body>
 </html>

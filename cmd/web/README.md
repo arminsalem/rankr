@@ -71,6 +71,13 @@ WEB__WEB__ENABLED=true WEB__WEB__LEADERBOARD=true \
 The refresh button updates the leaderboard using htmx.
 htmx 2.0.11 is loaded from jsDelivr with an integrity check.
 
+Both tables accept an optional `public_profile` on a row. The current stats
+endpoint supplies numeric IDs only. The proposed profile field needs a
+privacy-aware producer before real Rankr scores can show names.
+Only `privacy_mode: real` with a matching `github_id` and a valid
+`github_username` enables the GitHub link and remote avatar. Other profile
+objects render anonymously. Never resolve a legacy numeric ID against GitHub.
+
 ## Project page (#239)
 
 Use a Rankr project UUID linked to a public GitHub repository. For local

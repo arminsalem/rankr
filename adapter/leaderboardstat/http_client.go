@@ -18,9 +18,17 @@ type PublicLeaderboard struct {
 }
 
 type PublicLeaderboardRow struct {
-	Rank   uint64  `json:"rank"`
-	UserID uint64  `json:"user_id"`
-	Score  float64 `json:"score"`
+	Rank    uint64         `json:"rank"`
+	UserID  uint64         `json:"user_id"`
+	Score   float64        `json:"score"`
+	Profile *PublicProfile `json:"public_profile,omitempty"`
+}
+
+// PublicProfile is optional. Older leaderboard responses only contain numeric IDs.
+type PublicProfile struct {
+	GitHubID    uint64 `json:"github_id"`
+	Username    string `json:"github_username"`
+	PrivacyMode string `json:"privacy_mode"`
 }
 
 type HTTPClient struct {

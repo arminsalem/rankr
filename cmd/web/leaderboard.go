@@ -53,6 +53,24 @@ func (leaderboardView) PersianScore(score int64) string {
 	}, strconv.FormatInt(score, 10))
 }
 
+// Never infer a public profile from the score's numeric ID alone.
+func (leaderboardView) PublicLogin(row leaderboardstat.PublicLeaderboardRow) string {
+	p := row.Profile
+	if p == nil || p.PrivacyMode != "real" || row.UserID == 0 || p.GitHubID != row.UserID {
+		return ""
+	}
+	name := p.Username
+	if len(name) == 0 || len(name) > 39 || name[0] == '-' || name[len(name)-1] == '-' || strings.Contains(name, "--") {
+		return ""
+	}
+	for _, c := range name {
+		if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '-') {
+			return ""
+		}
+	}
+	return name
+}
+
 // Identicon draws a mirrored 5x5 pattern from the public numeric contributor ID.
 func (leaderboardView) Identicon(id uint64) [25]bool {
 	bits := (id * 0x9e3779b97f4a7c15) >> 49

@@ -44,6 +44,7 @@ func registerLeaderboard(
 			status = http.StatusBadGateway
 		} else {
 			view.Rows = result.Rows
+			view.Total = result.Total
 		}
 
 		var output bytes.Buffer
