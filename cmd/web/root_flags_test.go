@@ -50,6 +50,7 @@ leaderboard_api:
 		want string
 	}{
 		{name: "both off by default"},
+		{name: "project alone", web: "  project: true\n"},
 		{name: "leaderboard alone", web: "  leaderboard: true\n"},
 		{name: "web only", web: "  enabled: true\n", want: invalidPort},
 		{
@@ -112,6 +113,77 @@ leaderboard_api:
 			}
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Fatalf("expected error containing %q, got %v", tt.want, err)
+			}
+		})
+	}
+}
+
+func TestProjectPage(t *testing.T) {
+	clearWebTestEnvironment(t)
+	const id = "9a0a1c5c-38c2-4717-b250-54515830b35f"
+	for _, tt := range []struct {
+		name, id                            string
+		projectStatus, scoresStatus, status int
+		body, want                          string
+	}{
+		{"disabled", id, 0, 0, 404, "", ""},
+		{"invalid", "bad", 0, 0, 400, "", ""},
+		{"private", id, 404, 0, 404, "", ""},
+		{"unavailable", id, 500, 0, 502, "", ""},
+		{"scores unavailable", id, 200, 503, 502, "", `role="alert"`},
+		{"empty", id, 200, 200, 200, `{"total":0,"rows":[]}`, "<dd>0</dd>"},
+		{"public", id, 200, 200, 200, `{"total":21,"rows":[{"rank":1,"user_id":101,"score":12}]}`, "<dd>21</dd>"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch {
+				case r.URL.Path == "/v1/projects/public/"+id && tt.projectStatus != 0:
+					w.WriteHeader(tt.projectStatus)
+					_, _ = fmt.Fprint(w, `{"repository_id":"5001","owner":"gocasters","name":"rankr","provider":"GITHUB","status":"ACTIVE"}`)
+				case r.URL.Path == "/v1/leaderboard/public/5001" && tt.scoresStatus != 0:
+					w.WriteHeader(tt.scoresStatus)
+					_, _ = fmt.Fprint(w, tt.body)
+				default:
+					t.Errorf("unexpected request %s", r.URL)
+					w.WriteHeader(500)
+				}
+			}))
+			defer api.Close()
+			path := filepath.Join(t.TempDir(), "config.yml")
+			config := fmt.Sprintf(`http_server: {port: 8085}
+web: {enabled: true}
+project_api: {base_url: "%[1]s", timeout: 1s}
+leaderboard_api: {base_url: "%[1]s", timeout: 1s}
+`, api.URL)
+			if err := os.WriteFile(path, []byte(config), 0600); err != nil {
+				t.Fatal(err)
+			}
+			t.Setenv("CONFIG_PATH", path)
+			if tt.name != "disabled" {
+				t.Setenv("WEB__WEB__PROJECT", "true")
+			}
+			rec := httptest.NewRecorder()
+			root := newRootCommand(func(_ context.Context, server *httpserver.Server) error {
+				req := httptest.NewRequest(http.MethodGet, "/projects/"+tt.id, nil)
+				if tt.name == "disabled" {
+					req.Header.Set("X-User-Info", base64.StdEncoding.EncodeToString([]byte(`{"id":42}`)))
+				}
+				server.GetRouter().ServeHTTP(rec, req)
+				return nil
+			})
+			root.SetArgs([]string{"serve"})
+			if err := root.ExecuteContext(t.Context()); err != nil {
+				t.Fatal(err)
+			}
+			if rec.Code != tt.status || !strings.Contains(rec.Body.String(), tt.want) {
+				t.Fatalf("got %d %s", rec.Code, rec.Body)
+			}
+			if tt.name == "public" {
+				for _, want := range []string{"<bdi>rankr</bdi>", "<bdi>gocasters</bdi>", "<bdi>GITHUB</bdi>", "<bdi>ACTIVE</bdi>", "<td>101</td>"} {
+					if !strings.Contains(rec.Body.String(), want) {
+						t.Errorf("missing %s", want)
+					}
+				}
 			}
 		})
 	}
